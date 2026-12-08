@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#142820">
+<title>Meu Treino</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b17;color:#f5f5f0;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:25px 18px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}
+h1{font-size:27px;margin:0}
+.sub{color:#9aada2;font-size:13px;margin-top:7px}
+.logo{font-size:30px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:25px}
+.stat{background:#20382d;border:1px solid #345343;border-radius:17px;padding:17px}
+.stat small{color:#a9bdb0;font-size:11px;letter-spacing:1px}
+.stat strong{display:block;font-size:29px;margin-top:8px}
+.stat span{font-size:13px;color:#b9c9bd}
+.calendar{background:#20382d;border-radius:20px;padding:18px;border:1px solid #345343}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.month button{background:#31513e;color:white;border:0;border-radius:10px;padding:10px 15px;font-size:18px}
+.month strong{font-size:17px;text-transform:capitalize}
+.week,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.week div{font-size:11px;color:#a9bdb0;padding-bottom:10px}
+.day{min-width:0;min-height:55px;border-radius:11px;background:#2a4034;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;color:white;font-size:13px}
+.day.done{background:#315c42;border:1px solid #82bd8f}
+.day.today{border:1px solid #e4c77e}
+.day:disabled{opacity:.35}
+.gift{font-size:17px;line-height:19px}
+.legend{color:#a9bdb0;font-size:12px;margin-top:16px}
+.section{margin:25px 2px 12px;font-size:17px}
+.message{background:#20382d;border-radius:15px;padding:17px;color:#d6e5d9;font-size:14px;line-height:1.6;margin-top:18px}
+button{cursor:pointer}
+footer{text-align:center;color:#71877a;font-size:11px;margin-top:28px}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h1>Meu Treino 💪</h1>
+<div class="sub">Um dia de cada vez. Uma conquista de cada vez.</div>
+</div>
+<div class="logo">🎁</div>
+</header>
+
+<div class="stats">
+<div class="stat">
+<small>SEQUÊNCIA ATUAL</small>
+<strong id="streak">0 🔥</strong>
+<span>dias consecutivos</span>
+</div>
+<div class="stat">
+<small>MEU RECORDE</small>
+<strong id="record">0 🏆</strong>
+<span>maior sequência</span>
+</div>
+<div class="stat">
+<small>TREINOS NO MÊS</small>
+<strong id="monthly">0</strong>
+<span>dias conquistados 🎁</span>
+</div>
+<div class="stat">
+<small>TOTAL DE TREINOS</small>
+<strong id="total">0</strong>
+<span>conquistas registradas</span>
+</div>
+</div>
+
+<div class="calendar">
+<div class="month">
+<button onclick="changeMonth(-1)">‹</button>
+<strong id="monthTitle"></strong>
+<button onclick="changeMonth(1)">›</button>
+</div>
+<div class="week">
+<div>SEG</div><div>TER</div><div>QUA</div>
+<div>QUI</div><div>SEX</div><div>SÁB</div><div>DOM</div>
+</div>
+<div class="days" id="days"></div>
+<div class="legend">🎁 = Treino realizado · Toque em um dia para marcar ou desmarcar.</div>
+</div>
+
+<div class="section">🏆 Minha evolução</div>
+<div class="message" id="message">Seu próximo presente está esperando. Marque seu primeiro treino!</div>
+
+<footer>MEU TREINO • MINHA DISCIPLINA • MINHA CONQUISTA</footer>
+
+<script>
+const KEY="meu-treino-registros-v1";
+let records=JSON.parse(localStorage.getItem(KEY)||"[]");
+let viewed=new Date();
+const today=new Date();
+today.setHours(0,0,0,0);
+
+function key(d){
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function parse(s){
+const [y,m,d]=s.split("-").map(Number);
+return new Date(y,m-1,d);
+}
+function save(){
+records=[...new Set(records)].sort();
+localStorage.setItem(KEY,JSON.stringify(records));
+render();
+}
+function bestStreak(){
+let best=0,count=0,prev=null;
+records.forEach(s=>{
+let d=parse(s);
+if(prev && (d-prev)/86400000===1) count++;
+else count=1;
+best=Math.max(best,count);
+prev=d;
+});
+return best;
+}
+function currentStreak(){
+if(!records.length)return 0;
+let last=parse(records[records.length-1]);
+let gap=Math.round((today-last)/86400000);
+if(gap>1)return 0;
+let count=0;
+let cursor=new Date(last);
+while(records.includes(key(cursor))){
+count++;
+cursor.setDate(cursor.getDate()-1);
+}
+return count;
+}
+function render(){
+const streak=currentStreak();
+document.getElementById("streak").textContent=streak+" 🔥";
+document.getElementById("record").textContent=bestStreak()+" 🏆";
+document.getElementById("total").textContent=records.length;
+document.getElementById("monthly").textContent=
+records.filter(s=>s.startsWith(key(viewed).slice(0,7))).length;
+
+let msg="Cada treino é uma conquista. Continue construindo sua sequência! 💪";
+if(streak>0)msg="Você está há "+streak+" dia(s) consecutivos treinando! Não deixe sua sequência parar! 🔥";
+if(records.length===0)msg="Seu próximo presente está esperando. Marque seu primeiro treino! 🎁";
+document.getElementById("message").textContent=msg;
+
+const y=viewed.getFullYear(),m=viewed.getMonth();
+document.getElementById("monthTitle").textContent=
+new Date(y,m,1).toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+
+const first=(new Date(y,m,1).getDay()+6)%7;
+const totalDays=new Date(y,m+1,0).getDate();
+const box=document.getElementById("days");
+box.innerHTML="";
+for(let i=0;i<first;i++){
+box.appendChild(document.createElement("div"));
+}
+for(let n=1;n<=totalDays;n++){
+const d=new Date(y,m,n);
+const k=key(d);
+const done=records.includes(k);
+const b=document.createElement("button");
+b.className="day"+(done?" done":"")+(k===key(today)?" today":"");
+b.innerHTML="<span>"+n+"</span>"+(done?'<span class="gift">🎁</span>':"");
+b.disabled=d>today;
+b.onclick=()=>{
+if(records.includes(k))records=records.filter(x=>x!==k);
+else records.push(k);
+save();
+};
+box.appendChild(b);
+}
+}
+function changeMonth(n){
+viewed=new Date(viewed.getFullYear(),viewed.getMonth()+n,1);
+render();
+}
+render();
+</script>
+</body>
+</html>
